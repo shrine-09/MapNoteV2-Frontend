@@ -1,6 +1,7 @@
+// src/components/StickyNode.jsx
 import React, { useState, useRef, useEffect } from "react";
 
-export default function StickyNode({ id, data, selected }) {
+export default function StickyNode({ data, selected }) {
   const [text, setText] = useState(data.content);
   const [size, setSize] = useState(data.size);
 
@@ -38,6 +39,10 @@ export default function StickyNode({ id, data, selected }) {
 
   return (
     <div
+      onClick={(e) => {
+        e.stopPropagation();
+        data.bringToFront();
+      }}
       style={{
         width: size.width,
         height: size.height,
@@ -48,9 +53,10 @@ export default function StickyNode({ id, data, selected }) {
         flexDirection: "column",
         position: "relative",
         userSelect: "none",
+        overflow: "hidden",
+        zIndex: data.zIndex || 1,
       }}
     >
-      {/* Drag bar */}
       <div
         className="drag-bar"
         style={{
@@ -63,25 +69,24 @@ export default function StickyNode({ id, data, selected }) {
         }}
       />
 
-      {/* Textarea */}
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        onMouseDown={(e) => e.stopPropagation()} // allow typing without dragging
+        onMouseDown={(e) => e.stopPropagation()}
         style={{
           flex: 1,
           background: "transparent",
           border: "none",
           outline: "none",
           resize: "none",
-          width: "100%",
+          width: "calc(100% - 16px)",
           height: "100%",
           cursor: "text",
           padding: 8,
+          boxSizing: "border-box",
         }}
       />
 
-      {/* Resize handle */}
       <div
         onMouseDown={handleResizeMouseDown}
         style={{

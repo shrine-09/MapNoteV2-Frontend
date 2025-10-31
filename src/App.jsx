@@ -1,11 +1,11 @@
-import React from "react";
+// src/App.jsx
+import React, { useState, useRef } from "react";
 import ReactFlow, {
   Background,
   Controls,
   MiniMap,
   useNodesState,
   useEdgesState,
-  addEdge,
 } from "reactflow";
 import "reactflow/dist/style.css";
 import StickyNode from "./components/StickyNode";
@@ -15,6 +15,13 @@ const nodeTypes = { stickyNode: StickyNode };
 export default function App() {
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [selectedNode, setSelectedNode] = useState(null);
+  const zIndexRef = useRef(1);
+
+  const randomColor = () => {
+    const colors = ["#c63131ff", "#31c65aff", "#3171c6ff", "#c6a631ff", "#31c67aff"];
+    return colors[Math.floor(Math.random() * colors.length)];
+  };
 
   const handleAddNode = () => {
     const id = `node-${nodes.length + 1}`;
@@ -24,19 +31,30 @@ export default function App() {
         id,
         type: "stickyNode",
         position: { x: 100 + Math.random() * 400, y: 100 + Math.random() * 400 },
-        dragHandle: ".drag-bar", // only draggable from the top bar
+        dragHandle: ".drag-bar",
         data: {
           content: "",
           colorCode: randomColor(),
           size: { width: 220, height: 220 },
+          zIndex: 1,
         },
       },
     ]);
   };
 
-  const randomColor = () => {
-    const colors = ["#c63131ff", "#31c65aff", "#3171c6ff", "#c6a631ff", "#31c67aff"];
-    return colors[Math.floor(Math.random() * colors.length)];
+  const bringNodeToFront = (clickedId) => {
+    zIndexRef.current += 1;
+    setNodes((nds) =>
+      nds.map((n) =>
+        n.id === clickedId ? { ...n, data: { ...n.data, zIndex: zIndexRef.current } } : n
+      )
+    );
+    setSelectedNode(clickedId);
+  };
+
+  // When dragging starts, select node and bring it to front
+  const handleNodeDragStart = (_, node) => {
+    bringNodeToFront(node.id);
   };
 
   return (
@@ -61,11 +79,19 @@ export default function App() {
       </button>
 
       <ReactFlow
-        nodes={nodes}
+        nodes={nodes.map((n) => ({
+          ...n,
+          selected: n.id === selectedNode, // highlight only selected node
+          data: {
+            ...n.data,
+            bringToFront: () => bringNodeToFront(n.id), // pass to node if needed
+          },
+        }))}
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
+        onNodeDragStart={handleNodeDragStart}
         fitView
       >
         <MiniMap />
